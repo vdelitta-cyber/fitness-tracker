@@ -1,11 +1,11 @@
 // Bediening: vangt tikken en invoer op, wijzigt de gegevens en tekent het scherm opnieuw.
-import { SPIER, SPLIT } from './gegevens.js';
+import { OEFENING, SPIER, SPLIT } from './gegevens.js';
 import * as R from './regels.js';
 import * as O from './opslag.js';
 import * as G from './sheet.js';
 import * as V from './schermen.js';
 
-const VERSIE = '2.0.2';
+const VERSIE = '2.1.0';
 const $ = (id) => document.getElementById(id);
 const TABS = [['vandaag', 'Vandaag'], ['training', 'Training'], ['lichaam', 'Lichaam'], ['progressie', 'Progressie']];
 const thuis = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -41,12 +41,17 @@ function teken() {
   const el = $('scherm'), f = document.activeElement, sleutel = f && el.contains(f) ? (f.dataset.i ? `[data-i="${f.dataset.i}"]` : f.dataset.a ? `[data-a="${f.dataset.a}"][data-v="${CSS.escape(f.dataset.v || '')}"]` : '') : '';
   const plek = [U.tab, U.scherm, U.scherm ? U.ex : U.seg[U.tab] || ''].join('|');
   document.documentElement.dataset.thema = S.thema;
+  // Beelden die al geladen zijn hergebruiken, anders knipperen ze bij elke tik.
+  const oud = new Map([...el.querySelectorAll('img.f')].filter((n) => n.complete && n.naturalWidth).map((n) => [n.getAttribute('src'), n]));
   el.innerHTML = scherm(S, U, P);
+  el.querySelectorAll('img.f').forEach((n) => { const o = oud.get(n.getAttribute('src')); if (o) { oud.delete(n.getAttribute('src')); n.replaceWith(o); } });
   if (plek !== vorigScherm) { el.scrollTop = 0; vorigScherm = plek; } else if (sleutel) { const n = el.querySelector(sleutel); if (n) n.focus({ preventScroll: true }); }
   $('tabs').innerHTML = TABS.map(([k, t]) => `<button data-a="tab" data-v="${k}" ${k === U.tab ? 'aria-current="page"' : ''}>${t}</button>`).join('');
   // iOS sluit apps op de achtergrond af. Zo kom je midden in je training weer op dezelfde plek.
   try { localStorage.setItem('ft2_plek', JSON.stringify({ tab: U.tab, scherm: U.scherm === 'oefening' ? 'oefening' : '', ex: U.ex, d: dagNu, t: Date.now() })); } catch (e) { /* niet belangrijk */ }
 }
+// Een beeld dat niet geladen kan worden, wordt de lijntekening.
+document.addEventListener('error', (e) => { const n = e.target; if (n.matches && n.matches('img.f')) n.outerHTML = V.teken(+n.dataset.t, n.clientHeight || 88); }, true);
 let meldT;
 function meld(tekst, knop, doe) {
   clearTimeout(meldT);
@@ -317,6 +322,8 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then((reg) => {
     const klaar = (w) => { if (w && navigator.serviceWorker.controller) meld('Er is een nieuwe versie', 'Vernieuw', () => w.postMessage('vernieuw')); };
     klaar(reg.waiting);
+    // De beelden komen op de achtergrond binnen, daarna werken ze ook zonder internet.
+    navigator.serviceWorker.ready.then((r) => r.active.postMessage({ beelden: Object.keys(OEFENING).map((id) => 'beeld/' + id + '.webp') }));
     reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed') klaar(w); }); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});

@@ -53,8 +53,10 @@ const knop = (t, a, v = '', k = '', x = '') => `<button class="knop ${k}" data-a
 const keuze = (l, a, nu, k = '') => l.map(([v, t]) => knop(h(t), a, v, (v === nu ? 'aan ' : '') + k, `aria-pressed="${v === nu}"`)).join('');
 const stap = (label, id, waarde, x = '') => `<label class="stap"><span>${label}</span><div><button data-a="stap" data-v="${id}|-1" aria-label="${label} omlaag">−</button><input data-i="${id}" value="${waarde === null || waarde === undefined ? '' : h(nl(waarde).replace(/\./g, ''))}" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="${label}" ${x}><button data-a="stap" data-v="${id}|1" aria-label="${label} omhoog">+</button></div></label>`;
 const teller = (naam, a, v, waarde) => `<span class="rij" style="gap:0"><button class="pm" data-a="${a}" data-v="${h(v)}|-1" aria-label="${h(naam)} minder">−</button><b style="width:34px;text-align:center;font-size:19px">${waarde}</b><button class="pm" data-a="${a}" data-v="${h(v)}|1" aria-label="${h(naam)} meer">+</button></span>`;
-const teken = (i, hoog) => { const t = TEKEN[i] || TEKEN[5], l = (d, w) => (d ? `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` : '');
+export const teken = (i, hoog) => { const t = TEKEN[i] || TEKEN[5], l = (d, w) => (d ? `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` : '');
   return `<svg class="t" viewBox="0 0 165 128" width="100%" height="${hoog}" aria-hidden="true">${l(t[0], t[1])}${l(t[2], t[3])}${l(t[4], t[5])}${t[6] ? `<path d="${t[6]}" fill="currentColor"/>` : ''}</svg>`; };
+// 3D beeld van de oefening. Je eigen oefeningen hebben er geen, die houden de lijntekening.
+const beeld = (o, hoog) => (OEFENING[o.id] ? `<img class="f" src="beeld/${o.id}.webp" alt="" width="660" height="440" decoding="sync" data-t="${o.teken}">` : teken(o.teken, hoog));
 const blad = (titel, inhoud, terug = 'dicht') => `<div class="vak top"><div class="rij"><h1>${titel}</h1>${knop('Terug', terug)}</div>${inhoud}</div>`;
 const seg = (l, a, nu, k = '') => `<div class="seg ${k}">${l.map(([v, t]) => `<button data-a="${a}" data-v="${v}" class="${v === nu ? 'aan' : ''}" aria-pressed="${v === nu}">${t}</button>`).join('')}</div>`;
 const anders = (U) => (U.datum === R.vandaag() ? '' : `<div class="strook rij"><span>Je logt voor ${lang(U.datum).toLowerCase()}</span>${knop('Naar vandaag', 'vandaag')}</div>`);
@@ -120,7 +122,7 @@ export function trainingS(S, U) {
 function oefKaart(e, k, bezig) {
   const klaar = k.werk.length >= k.doel.sets, nu = !klaar && e === bezig, last = k.werk[k.werk.length - 1], kg = last ? last.kg : k.doel.kg;
   const [tag, tk] = klaar ? ['Klaar', 'k'] : nu ? ['Nu bezig', ''] : k.doel.soort === 'zwaarder' ? ['Zwaarder', 'b'] : k.item.x && k.week.extra ? ['Extra set', 'b'] : k.doel.soort === 'eerste' ? ['Eerste keer', ''] : [k.o.tag, ''];
-  return `<button class="oef" data-a="oef" data-v="${h(e)}"><span class="beeld ${nu ? 'nu' : ''}">${teken(k.o.teken, 88)}<span class="tag ${tk}">${h(tag)}</span></span><span class="naam"><span>${h(k.o.n)}</span><span>${kg ? nl(kg) + ' kg' : ''}</span></span>
+  return `<button class="oef" data-a="oef" data-v="${h(e)}"><span class="beeld ${nu ? 'nu' : ''}">${beeld(k.o, 113)}<span class="tag ${tk}">${h(tag)}</span></span><span class="naam"><span>${h(k.o.n)}</span><span>${kg ? nl(kg) + ' kg' : ''}</span></span>
     <span class="maten">${Array.from({ length: Math.max(k.doel.sets, k.werk.length) }, (_, j) => { const s = k.werk[j]; return `<i class="${s ? 'd' : nu && j === k.werk.length ? 'n' : ''}">${s ? s.r : k.doel.soort === 'eerste' ? '' : k.doel.reps[j]}</i>`; }).join('')}</span></button>`;
 }
 
@@ -147,7 +149,7 @@ export function oefeningS(S, U) {
   return `${anders(U)}<div class="vak top" style="gap:11px"><div class="rij">${knop('Terug', 'dicht')}${knop('Instellen', 'open', 'instel')}</div>
     <div style="display:flex;gap:10px"><div style="flex:1;min-width:0"><h1 style="font-size:23px">${h(o.n)}</h1>
       <p class="dim klein" style="margin-top:4px">${[o.stand, o.greep, 'rust ' + klok(o.rust)].filter(Boolean).map(h).join(', ')}</p>
-      <p class="dim klein">${vorige ? 'Vorige keer ' + setLijst(vorige.sets) : 'Nog niet eerder gelogd'}</p>${o.notitie ? `<p class="klein" style="margin-top:4px">${h(o.notitie)}</p>` : ''}</div><div class="zij">${teken(o.teken, 72)}</div></div>
+      <p class="dim klein">${vorige ? 'Vorige keer ' + setLijst(vorige.sets) : 'Nog niet eerder gelogd'}</p>${o.notitie ? `<p class="klein" style="margin-top:4px">${h(o.notitie)}</p>` : ''}</div><div class="zij">${beeld(o, 88)}</div></div>
     ${warm.length ? `<div class="sets">${warm.map((s) => `<button class="w" data-a="zet" data-v="${h(s.id)}"><b>${kgRkort(s)}</b>opwarmen</button>`).join('')}</div>` : ''}
     <div class="sets">${Array.from({ length: Math.max(doel.sets, werk.length) }, (_, j) => { const s = werk[j];
     return s ? `<button class="d" data-a="zet" data-v="${h(s.id)}" aria-label="Set ${j + 1} aanpassen"><b>${kgRkort(s)}</b>${s.rir === null ? 'geen RIR' : 'RIR ' + rirT(s.rir)}</button>` : `<div class="${j === werk.length ? 'n' : ''}"><b>Set ${j + 1}</b>${doel.soort === 'eerste' ? item.lo + ' tot ' + item.hi : 'doel ' + doel.reps[j]}</div>`; }).join('')}</div>
@@ -181,7 +183,7 @@ export function zoekLijst(S, U) {
   S.sets.forEach((s) => { tel[s.e] = (tel[s.e] || 0) + 1; });
   const heeft = new Set(U.doel === 'vandaag' ? lijstVan(S, U.datum) : S.programma[U.split].map((x) => x.e));
   const l = [...Object.values(S.eigen), ...Object.values(OEFENING)].filter((o) => !heeft.has(o.id) && q.every((w) => (o.n + ' ' + o.tag).toLowerCase().includes(w))).sort((a, b) => (tel[b.id] || 0) - (tel[a.id] || 0) || a.n.localeCompare(b.n));
-  return (l.length ? l.slice(0, 40).map((o) => `<button data-a="kiesOef" data-v="${h(o.id)}" class="rij"><strong>${h(o.n)}</strong><span class="dim keer">${h(o.tag)}</span></button>`).join('') : '<p class="dim" style="border:0">Niks gevonden. Maak hem hieronder zelf aan.</p>');
+  return (l.length ? l.slice(0, 40).map((o) => `<button data-a="kiesOef" data-v="${h(o.id)}" class="rij foto"><span class="mini">${beeld(o, 52)}</span><strong>${h(o.n)}</strong><span class="dim keer">${h(o.tag)}</span></button>`).join('') : '<p class="dim" style="border:0">Niks gevonden. Maak hem hieronder zelf aan.</p>');
 }
 export function zoekS(S, U) {
   return blad('Oefening toevoegen', `<label class="kol">Zoek op naam of spier<input class="veld" type="search" data-i="zoekt" value="${h(U.zoekt)}" placeholder="Bijvoorbeeld curl of buik" autocomplete="off"></label>${knop('Eigen oefening maken', 'open', 'nieuw')}<div class="lijst" id="gevonden">${zoekLijst(S, U)}</div>`, 'zoekTerug');

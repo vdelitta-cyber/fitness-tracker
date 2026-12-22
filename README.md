@@ -8,6 +8,7 @@ Online: https://vdelitta-cyber.github.io/fitness-tracker/
 
 - **Vandaag:** je blokweek met RIR doel, je gewicht, je week en de training van de dag. Een gemiste dag log je alsnog door erop te tikken.
 - **Training:** je programma staat klaar. Per set log je gewicht, reps en RIR. RPE is 10 min RIR.
+- **Beelden:** elke oefening uit de lijst heeft een 3D beeld. Felblauw is de hoofdspier, lichtblauw is een hulpspier. Eigen oefeningen houden een lijntekening.
 - **Doelen:** haal je op alle sets het hoogste aantal reps met minstens 1 over, dan gaat het gewicht de volgende keer een stap omhoog. Kom je onder de ondergrens, dan gaat het een stap omlaag. Anders is het doel 1 rep erbij.
 - **Per oefening:** rusttijd, gewichtsstap, stand van het toestel, greep en een notitie. Eigen oefeningen maak je zelf aan.
 - **Lichaam:** weekgemiddelde en tempo van je gewicht, en sets per spier. Een hulpspier telt voor een halve set.
@@ -42,10 +43,13 @@ python3 -m http.server 8000   daarna http://localhost:8000 openen
 | `js/sheet.js` | Google Sheet |
 | `js/schermen.js` | de schermen |
 | `js/app.js` | bediening |
+| `beeld/` | een 3D beeld per oefening, de naam is de id uit `js/gegevens.js` |
 | `sw.js` | werken zonder internet |
 
-**Bij elke wijziging:** verhoog `VERSIE` in `sw.js` en in `js/app.js` naar hetzelfde nummer. Anders blijven telefoons de oude versie tonen. `npm test` controleert dit.
+**Bij elke wijziging:** verhoog `VERSIE` in `sw.js` en in `js/app.js` naar hetzelfde nummer. Anders blijven telefoons de oude versie tonen. `npm test` controleert dit. Verander je een beeld, verhoog dan ook `BEELDEN` in `sw.js`.
 
 De site draait op GitHub Pages vanaf `main`.
 
 Lettertype: Archivo, SIL Open Font License, zie `fonts/LICENSE-archivo.txt`.
+
+Beelden: zelf gemaakt met Blender. Het lichaam is gebouwd op het basismodel van MakeHuman (CC0).

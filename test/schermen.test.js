@@ -22,7 +22,7 @@ test('tekst van jou komt nooit als code in het scherm', () => {
   const alles = () => [V.vandaagS, V.trainingS, V.oefeningS, V.zetS, V.instelS, V.zoekS, V.nieuwS, V.klaarS, V.lichaamS, V.progressieS, V.programmaS, V.basisS].map((f) => f(S, U, {})).join('');
   let html = alles();
   for (const p of ['Records', 'Historie']) { U.seg.progressie = p; html += V.progressieS(S, U, {}); }
-  assert.ok(html.includes('&#60;img')); assert.ok(!html.includes('<img')); assert.ok(!/undefined|NaN|\[object/.test(html));
+  assert.ok(html.includes('&#60;img')); assert.ok(!html.includes('<img src=x')); assert.ok(!/undefined|NaN|\[object/.test(html));
 });
 
 test('bij elke andere dag dan vandaag staat de knop Naar vandaag in beeld', () => {

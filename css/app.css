@@ -79,7 +79,9 @@ label.kol { gap: 4px; font-size: 14px; font-weight: 600; color: var(--dim); }
 .oef { display: flex; flex-direction: column; gap: 5px; min-width: 0; border: 0; padding: 0; background: none; font-weight: 500; text-align: left; }
 .oef .beeld { display: block; width: 100%; position: relative; background: var(--tile); }
 .oef .beeld.nu { background: var(--now); }
-.oef .tag { position: absolute; left: 0; top: 0; padding: 3px 8px; font-size: 13px; font-weight: 700; background: var(--tag); }
+.f { display: block; width: 100%; height: auto; }
+.beeld svg.t, .zij svg.t, .mini svg.t { height: auto; aspect-ratio: 3 / 2; }
+.oef .tag { position: absolute; left: 0; bottom: 0; padding: 3px 8px; font-size: 13px; font-weight: 700; background: var(--tag); }
 .oef .tag.b { background: var(--blue); color: #fff; }
 .oef .tag.k { background: var(--inv); color: var(--invink); }
 .oef .naam { display: flex; justify-content: space-between; gap: 6px; font-weight: 700; line-height: 1.2; min-height: 36px; width: 100%; }
@@ -103,7 +105,7 @@ svg.t { display: block; }
 .rir b { display: block; font-weight: 800; font-size: 20px; }
 .rir .doel { border-color: var(--bluetext); }
 .rir .aan { background: var(--inv); color: var(--invink); border-color: var(--inv); }
-.zij { width: 92px; flex: none; align-self: flex-start; background: var(--tile); }
+.zij { width: 132px; flex: none; align-self: flex-start; background: var(--tile); }
 
 .seg { flex: none; display: flex; padding: env(safe-area-inset-top) 14px 0; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
 .seg.los { padding: 0; position: static; }
@@ -131,6 +133,9 @@ svg.t { display: block; }
 .legenda { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: 14px; color: var(--dim); }
 .legenda i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
 .lijst > * { min-height: 52px; width: 100%; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font-weight: 500; text-align: left; }
+.foto { gap: 12px; padding: 5px 0; }
+.foto strong { flex: 1; min-width: 0; }
+.mini { width: 78px; flex: none; background: var(--tile); }
 .rec { padding: 10px 14px; background: var(--card); }
 .rec.nu { background: var(--blue); color: #fff; }
 .rec.nu .dim { color: #dfe3ff; }
