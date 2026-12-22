@@ -288,6 +288,7 @@ export function programmaS(S, U) {
 }
 export function basisS(S, U, P) {
   return blad('Basis', `<div class="kol"><h2>Weergave</h2><div class="g2">${keuze([['donker', 'Donker'], ['licht', 'Licht']], 'thema', S.thema)}</div></div>
+    <div class="kol"><h2>Piep na je rust</h2><p>Hij klinkt alleen als de app open staat en je scherm aan is. Je muziek speelt gewoon door.</p>${knop('Test de piep over 5 seconden', 'testPiep')}</div>
     <div class="kol"><h2>Back-up</h2><p>${buiten(S)}</p><div class="g2">${knop('Bewaar bestand', 'bestand', '', 'blauw')}<label class="knop" style="display:grid;place-items:center;font-weight:700;cursor:pointer">Zet terug<input type="file" data-i="terug" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
       <p class="dim klein">Terugzetten voegt samen, je raakt niks kwijt. Back-ups uit je oude app werken ook.</p>
       ${U.kopieen && U.kopieen.length ? `<div class="lijst">${U.kopieen.slice(0, 5).map((k) => `<div class="rij"><span><strong style="display:block">${lang(k.d)}</strong><span class="dim">Automatisch, ${setsT(k.sets)}</span></span>${knop('Herstel', 'herstel', k.d)}</div>`).join('')}</div>` : '<p class="dim klein">De automatische kopie verschijnt hier na je eerste set.</p>'}</div>

@@ -5,7 +5,7 @@ import * as O from './opslag.js';
 import * as G from './sheet.js';
 import * as V from './schermen.js';
 
-const VERSIE = '2.0.0';
+const VERSIE = '2.0.1';
 const $ = (id) => document.getElementById(id);
 const TABS = [['vandaag', 'Vandaag'], ['training', 'Training'], ['lichaam', 'Lichaam'], ['progressie', 'Progressie']];
 const thuis = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -59,11 +59,13 @@ function meld(tekst, knop, doe) {
 
 // ---------- rusttimer ----------
 // Rekent met de eindtijd, dus hij klopt ook nadat je scherm uit is geweest.
-let rust = null, audio = null, wakker = null;
+const NA = 180; // zo lang blijft "Rust voorbij" staan, in seconden
+let rust = null, wakker = null;
 try { rust = JSON.parse(localStorage.getItem('ft2_rust')); } catch (e) { rust = null; }
-if (!rust || !(rust.tot > Date.now()) || !(rust.van > 0)) rust = null;
-function zetRust(sec) {
-  rust = sec > 0 ? { tot: Date.now() + sec * 1000, van: sec } : null;
+if (!rust || !(rust.tot > Date.now() - NA * 1000) || !(rust.van > 0)) rust = null;
+function zetRust(sec, test) {
+  rust = sec > 0 ? { tot: Date.now() + sec * 1000, van: sec, ...(test ? { test: 1 } : {}) } : null;
+  geluidOud = true; // de volgende tik maakt het geluid opnieuw wakker
   if (rust) localStorage.setItem('ft2_rust', JSON.stringify(rust)); else localStorage.removeItem('ft2_rust');
   houWakker(!!rust);
   tekenRust();
@@ -73,27 +75,65 @@ async function houWakker(aan) {
     if (aan && !wakker && 'wakeLock' in navigator) { wakker = await navigator.wakeLock.request('screen'); wakker.addEventListener('release', () => { wakker = null; }); if (!rust) houWakker(false); } else if (!aan && wakker) { const w = wakker; wakker = null; await w.release(); }
   } catch (e) { wakker = null; }
 }
-function piep() {
-  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-  if (!audio || audio.state !== 'running') return;
-  [0, 0.25, 0.5].forEach((t) => {
-    const o = audio.createOscillator(), g = audio.createGain(), s = audio.currentTime + t;
-    o.frequency.value = 880; g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.4, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.18);
-    o.connect(g).connect(audio.destination); o.start(s); o.stop(s + 0.2);
+
+// ---------- piep ----------
+// iOS staat geluid pas toe na een tik en onderbreekt het zodra je van app wisselt of je scherm op slot gaat.
+// Daarna kan het 'running' melden terwijl er niks klinkt. Daarom krijgt elke rust bij je tik nieuw geluid,
+// en controleert de app vlak voor de piep of de klok van het geluid echt loopt.
+let audio = null, geluidOud = true;
+const wacht = (ms) => new Promise((ja) => setTimeout(ja, ms));
+function wekGeluid() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || (audio && !geluidOud && audio.state === 'running')) return;
+  try {
+    if (audio && audio.state !== 'closed') Promise.resolve(audio.close()).catch(() => {});
+    audio = new AC(); geluidOud = false;
+    Promise.resolve(audio.resume()).catch(() => {});
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (e) { audio = null; }
+}
+async function klinkt() {
+  if (!audio) return false;
+  if (audio.state !== 'running') await Promise.race([Promise.resolve(audio.resume()).catch(() => {}), wacht(400)]);
+  const t = audio.currentTime;
+  await wacht(120);
+  return audio.state === 'running' && audio.currentTime > t;
+}
+async function piep() {
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
+  if (!(await klinkt())) { geluidOud = true; wekGeluid(); if (!(await klinkt())) return false; }
+  // Twee keer drie korte, felle tonen: die hoor je beter boven sportschoolgeluid uit dan een zachte toon.
+  [0, 0.2, 0.4, 1, 1.2, 1.4].forEach((t) => {
+    const o = audio.createOscillator(), g = audio.createGain(), s = audio.currentTime + 0.03 + t;
+    o.type = 'square'; o.frequency.value = 1400;
+    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.6, s + 0.01); g.gain.setValueAtTime(0.6, s + 0.11); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.14);
+    o.connect(g).connect(audio.destination); o.start(s); o.stop(s + 0.15);
+  });
+  return true;
+}
+function rustOm(over) {
+  const test = rust.test;
+  rust.klaar = true;
+  localStorage.setItem('ft2_rust', JSON.stringify(rust));
+  houWakker(false);
+  if (over <= -3) return; // je was weg toen je rust om was, dan staat het alleen in beeld
+  piep().then((ok) => {
+    if (test) meld(ok ? 'De piep is afgespeeld. Niks gehoord? Zet je volume hoger terwijl hij piept.' : 'Je toestel blokkeert het geluid' + (audio ? ' (' + audio.state + ')' : '') + '. Sluit de app helemaal af en probeer het opnieuw.', 'Oké', () => {});
   });
 }
 function tekenRust() {
   const el = $('rust');
+  const over = rust ? Math.ceil((rust.tot - Date.now()) / 1000) : 0;
+  if (rust && (over < -NA || (rust.test && over < -6))) { zetRust(0); return; }
   if (!rust) { el.hidden = true; el.innerHTML = ''; return; }
-  const over = Math.ceil((rust.tot - Date.now()) / 1000);
-  if (over <= 0) {
-    if (over > -3) piep();
-    zetRust(0); meld('Rust voorbij, volgende set');
-    return;
+  if (over <= 0 && !rust.klaar) rustOm(over);
+  const soort = rust.klaar ? 'klaar' : 'loopt';
+  if (el.hidden || el.dataset.soort !== soort) {
+    el.dataset.soort = soort; el.hidden = false;
+    el.innerHTML = '<i></i><div><b></b>' + (rust.klaar ? '' : '<button data-a="rust" data-v="30">+30 sec</button>') + `<button data-a="rust" data-v="0">${rust.klaar ? 'Oké' : 'Stop'}</button></div>`;
   }
-  if (el.hidden || !el.firstChild) { el.innerHTML = '<i></i><div><b></b><button data-a="rust" data-v="30">+30 sec</button><button data-a="rust" data-v="0">Stop</button></div>'; el.hidden = false; }
-  el.querySelector('i').style.width = Math.min(100, (over / rust.van) * 100) + '%';
-  el.querySelector('b').textContent = 'Rust ' + V.klok(over);
+  el.querySelector('i').style.width = rust.klaar ? '100%' : Math.min(100, (over / rust.van) * 100) + '%';
+  el.querySelector('b').textContent = rust.klaar ? 'Rust voorbij ' + V.klok(Math.max(0, -over)) : 'Rust ' + V.klok(over);
 }
 setInterval(tekenRust, 250);
 
@@ -158,10 +198,7 @@ const A = {
     const rec = R.recordVan(s, S.sets);
     S.sets.push(s); U.draft = null;
     if (!bewaar()) return;
-    if (U.datum === dagNu) {
-      try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { audio = null; }
-      zetRust(c.w ? Math.min(60, V.oef(S, U.ex).rust) : V.oef(S, U.ex).rust);
-    }
+    if (U.datum === dagNu) zetRust(c.w ? Math.min(60, V.oef(S, U.ex).rust) : V.oef(S, U.ex).rust);
     if (rec) meld(rec.soort === 'reps' ? `Repsrecord: ${s.kg > 0 ? V.nl(s.kg) + ' kg × ' + s.r : s.r + ' reps'}, was ${rec.was}` : `Zwaarste ooit: ${V.nl(s.kg)} kg × ${s.r}`);
   },
   zet: (v) => naar('zet', { zet: v, van: U.scherm }),
@@ -218,6 +255,7 @@ const A = {
 
   thema: (v) => { S.thema = v; stempel('thema'); bewaar(); },
   rust: (v) => { if (+v && rust) { const over = (rust.tot - Date.now()) / 1000 + +v; zetRust(over); } else zetRust(0); },
+  testPiep: () => { zetRust(5, true); },
   bestand: async () => {
     const naam = 'fitness-backup-' + dagNu + '.json', f = new File([O.naarBestand(S)], naam, { type: 'application/json' });
     try {
@@ -264,6 +302,8 @@ document.addEventListener('click', async (ev) => {
   const r = doe(el.dataset.v || '');
   if (!['bestand', 'herstel', 'verbreek'].includes(el.dataset.a)) teken(); else await r;
 });
+// Elke tik tijdens je rust houdt het geluid klaar. Dit moet in de tik zelf gebeuren, anders weigert iOS het.
+document.addEventListener('click', () => { if (rust && !rust.klaar) wekGeluid(); });
 document.addEventListener('input', (ev) => {
   const id = ev.target.dataset.i, t = ev.target.value;
   if (['kg', 'r', 'weeg', 'nlo', 'nhi'].includes(id)) { const n = getal(t); zetWaarde(id, n === null || n < 0 ? null : id === 'kg' || id === 'weeg' ? c2(grens(n, 0, 2000)) : grens(Math.round(n), 0, 500)); }
@@ -292,7 +332,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { clearTimeout(kopieT); kopie(); return; }
   const n = R.vandaag();
   if (n !== dagNu) { if (U.datum === dagNu) U.datum = n; dagNu = n; U.kies = ''; if (!rust) teken(); }
-  if (rust) houWakker(true);
+  if (rust && !rust.klaar) { geluidOud = true; houWakker(true); }
   tekenRust();
 });
 // Staat de app twee keer open, dan neemt deze de wijzigingen van de andere over.

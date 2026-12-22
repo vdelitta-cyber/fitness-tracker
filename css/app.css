@@ -147,6 +147,9 @@ nav button[aria-current=page] { border-color: var(--blue); color: var(--bluetext
 #rust[hidden], #melding[hidden] { display: none; }
 #rust > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blue); }
 #rust > div { position: relative; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 20px; }
+#rust[data-soort=klaar] > i { animation: knipper .5s steps(2, jump-none) 6; }
+@keyframes knipper { from { background: var(--blue); } to { background: #6b7dff; } }
+@media (prefers-reduced-motion: reduce) { #rust[data-soort=klaar] > i { animation: none; } }
 #rust b { flex: 1; font-weight: 800; font-size: 20px; }
 #rust button { height: 44px; padding: 0 12px; border: 2px solid #fff; background: none; color: #fff; }
 #melding { position: absolute; left: 20px; right: 20px; top: calc(10px + env(safe-area-inset-top)); z-index: 5; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; min-height: 52px; background: var(--inv); color: var(--invink); border: 2px solid var(--blue); font-weight: 800; pointer-events: none; }
