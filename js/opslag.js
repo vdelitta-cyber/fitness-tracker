@@ -1,6 +1,6 @@
 // Opslag op dit apparaat, overname van de oude app, back-up en samenvoegen.
 import { OEFENING, PROGRAMMA, WEEKSCHEMA, BLOKSTART, SPIER, SPLIT, TEKEN } from './gegevens.js';
-import { isDatum, vandaag } from './regels.js';
+import { isDatum, vandaag, MAX_ETEN } from './regels.js';
 
 export const APP = 'fitness-tracker-vin';
 const SLEUTEL = 'ft2';
@@ -10,7 +10,7 @@ const OUDE_SPLIT = { 'Push': 'push', 'Pull': 'pull', 'Legs (Quad)': 'legs', 'Upp
 export const nieuwId = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
 const kopie = (x) => JSON.parse(JSON.stringify(x));
 export const leeg = () => ({
-  sets: [], weg: {}, gewicht: {}, programma: kopie(PROGRAMMA), week: WEEKSCHEMA.slice(), blok: { start: BLOKSTART }, thema: 'donker',
+  sets: [], weg: {}, gewicht: {}, voeding: {}, programma: kopie(PROGRAMMA), week: WEEKSCHEMA.slice(), blok: { start: BLOKSTART }, thema: 'donker',
   dag: {}, extra: {}, klaar: {}, inst: {}, eigen: {}, ts: {}, meta: {},
 });
 
@@ -42,6 +42,11 @@ export function schoon(ruw) {
     if (u && !ids.has(u.id)) { ids.add(u.id); n.sets.push(u); }
   }
   n.gewicht = paren(r.gewicht, (k, v) => (isDatum(k) && v && (v.kg === null || getal(v.kg, 20, 400)) ? { kg: v.kg, m: getal(v.m, 0, 1e15) ? v.m : 0 } : undefined));
+  n.voeding = paren(r.voeding, (k, v) => {
+    if (!isDatum(k) || !v) return undefined;
+    const x = Object.fromEntries(['kcal', 'eiwit'].map((f) => [f, getal(v[f], 0, MAX_ETEN[f]) ? Math.round(v[f]) : null]));
+    return { ...x, m: getal(v.m, 0, 1e15) ? v.m : 0, ...(v.zelf ? { zelf: 1 } : {}) };
+  });
   if (r.programma) for (const k of Object.keys(SPLIT)) if (Array.isArray(r.programma[k])) n.programma[k] = r.programma[k].map(schoonItem).filter(Boolean);
   if (Array.isArray(r.week) && r.week.length === 7) n.week = r.week.map((x) => (SPLIT[x] ? x : null));
   if (r.blok && isDatum(r.blok.start)) n.blok = { start: r.blok.start };
@@ -70,7 +75,7 @@ export function voegSamen(a, b) {
   uit.weg = { ...a.weg };
   for (const [k, v] of Object.entries(b.weg)) uit.weg[k] = Math.max(v, uit.weg[k] || 0);
   uit.sets = [...per.values()].filter((s) => !(uit.weg[s.id] >= s.m)).map((s) => ({ ...s }));
-  for (const veld of ['gewicht', 'inst']) for (const [k, v] of Object.entries(b[veld])) if (!uit[veld][k] || v.m > uit[veld][k].m) uit[veld][k] = kopie(v);
+  for (const veld of ['gewicht', 'voeding', 'inst']) for (const [k, v] of Object.entries(b[veld])) if (!uit[veld][k] || v.m > uit[veld][k].m) uit[veld][k] = kopie(v);
   for (const [k, v] of Object.entries(b.eigen)) if (!uit.eigen[k] || v.m2 > uit.eigen[k].m2) uit.eigen[k] = kopie(v);
   for (const veld of ['dag', 'extra', 'klaar']) uit[veld] = { ...kopie(b[veld]), ...uit[veld] };
   for (const d of DELEN) if ((b.ts[d] || 0) > (a.ts[d] || 0)) { uit[d] = kopie(b[d]); uit.ts[d] = b.ts[d]; }
@@ -133,7 +138,7 @@ function db() {
 }
 const klaar = (v) => new Promise((ja, nee) => { v.onsuccess = () => ja(v.result); v.onerror = () => nee(v.error); });
 export async function maakKopie(staat, d = vandaag()) {
-  if (!staat.sets.length && !Object.keys(staat.gewicht).length) return false;
+  if (!staat.sets.length && !Object.keys(staat.gewicht).length && !Object.keys(staat.voeding).length) return false;
   const b = await db();
   try {
     const st = b.transaction('b', 'readwrite').objectStore('b');

@@ -5,7 +5,7 @@ import * as O from './opslag.js';
 import * as G from './sheet.js';
 import * as V from './schermen.js';
 
-const VERSIE = '2.1.0';
+const VERSIE = '2.2.0';
 const $ = (id) => document.getElementById(id);
 const TABS = [['vandaag', 'Vandaag'], ['training', 'Training'], ['lichaam', 'Lichaam'], ['progressie', 'Progressie']];
 const thuis = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -107,16 +107,31 @@ const getal = (t) => { const n = parseFloat(String(t).replace(',', '.').trim());
 const grens = (n, a, b) => Math.min(b, Math.max(a, n));
 const c2 = (n) => Math.round(n * 100) / 100;
 function waarde(id) {
+  if (id === 'kcal' || id === 'eiwit') return U.eet[id];
   if (id === 'weeg') return U.weegKg ?? getal(document.querySelector('[data-i=weeg]').value);
   if (id === 'nlo') return U.nieuw.lo;
   if (id === 'nhi') return U.nieuw.hi;
   return (U.scherm === 'zet' ? { ...S.sets.find((s) => s.id === U.zet), ...(U.draft || {}) } : V.concept(S, U))[id];
 }
 function zetWaarde(id, n) {
-  if (id === 'weeg') U.weegKg = n;
+  if (id === 'kcal' || id === 'eiwit') U.eet[id] = n;
+  else if (id === 'weeg') U.weegKg = n;
   else if (id === 'nlo') U.nieuw.lo = n;
   else if (id === 'nhi') U.nieuw.hi = n;
   else U.draft = { ...(U.draft || {}), [id]: n };
+}
+const telDagen = (n) => n + (n === 1 ? ' dag' : ' dagen');
+const eetDicht = { eet: null, plakveld: false };
+// Verwerkt de tekst van de Opdracht en zet de dagen in je logs.
+function verwerkPlak(tekst) {
+  const { dagen, regels } = R.leesVoeding(tekst, dagNu), n = Object.keys(dagen).length;
+  if (!n) { meld(regels ? 'Geen eten van de laatste 7 dagen gevonden. Start je Opdracht opnieuw.' : 'Dit is geen tekst uit BEVEL. Start eerst je Opdracht.'); return; }
+  const oud = S.voeding, r = R.plakVoeding(oud, dagen, Date.now());
+  Object.assign(U, eetDicht);
+  if (r.bij) { S.voeding = r.voeding; bewaar(); }
+  const zelf = r.zelf ? ' ' + telDagen(r.zelf) + ' die je zelf invulde ' + (r.zelf === 1 ? 'bleef' : 'bleven') + ' staan.' : '';
+  if (!r.bij) meld('Niks gewijzigd.' + zelf);
+  else meld(telDagen(r.bij) + ' bijgewerkt.' + zelf, 'Draai terug', () => { const m = Date.now(); for (const d of Object.keys(dagen)) if (S.voeding[d] !== oud[d]) S.voeding[d] = { ...(oud[d] || { kcal: null, eiwit: null }), m }; bewaar(); teken(); });
 }
 const telSets = (n) => n + (n === 1 ? ' set' : ' sets');
 const naar = (scherm, x) => Object.assign(U, { scherm, draft: null }, x);
@@ -126,13 +141,13 @@ const wijzigItem = (v, veld, a, b) => { const [e, d] = v.split('|'), p = item(e)
 
 let laatsteLog = 0;
 const A = {
-  tab: (v) => { naar('', { tab: v, kies: '', andere: false, weeg: false, weegKg: undefined, meer: false, dagOpen: U.dagOpen }); },
+  tab: (v) => { naar('', { tab: v, kies: '', andere: false, weeg: false, weegKg: undefined, ...eetDicht, meer: false, dagOpen: U.dagOpen }); },
   open: (v) => { naar(v, { van: U.scherm }); if (v === 'basis') haalKopieen(); if (v === 'programma') U.split = V.splitVan(S, dagNu) || 'push'; if (v === 'nieuw') U.nieuw = { n: U.zoekt || '', m: 'buik', lo: 10, hi: 15, stap: 2.5 }; },
   dicht: () => naar(''),
   terugOef: () => naar('oefening'),
-  vandaag: () => { U.datum = dagNu; U.kies = ''; U.weegKg = undefined; naar(''); },
+  vandaag: () => { Object.assign(U, eetDicht); U.datum = dagNu; U.kies = ''; U.weegKg = undefined; naar(''); },
   gezien: (v) => { S.meta[v] = 1; bewaar(); },
-  dag: (v) => { U.kies = v; U.andere = false; U.weeg = false; U.weegKg = undefined; if (v <= dagNu) U.datum = v; },
+  dag: (v) => { Object.assign(U, eetDicht); U.kies = v; U.andere = false; U.weeg = false; U.weegKg = undefined; if (v <= dagNu) U.datum = v; },
   andere: () => { U.andere = !U.andere; },
   kiesSplit: (v) => { S.dag[U.datum] = v || null; U.andere = false; bewaar(); },
   ruil: (v) => { const a = V.splitVan(S, dagNu), b = V.splitVan(S, v); S.dag[dagNu] = b; S.dag[v] = a; U.kies = ''; U.datum = dagNu; bewaar(); meld('Vandaag: ' + SPLIT[b].toLowerCase()); },
@@ -145,9 +160,30 @@ const A = {
   },
   gewichtWeg: (v) => { const oud = S.gewicht[v]; S.gewicht[v] = { kg: null, m: Date.now() }; bewaar(); meld('Meting gewist', 'Zet terug', () => { S.gewicht[v] = { ...oud, m: Date.now() }; bewaar(); teken(); }); },
 
+  eet: () => { const x = V.etenVan(S, U.datum); U.eet = { kcal: x ? x.kcal : null, eiwit: x ? x.eiwit : null }; },
+  eetDicht: () => { Object.assign(U, eetDicht); },
+  eetOk: () => {
+    const { kcal, eiwit } = U.eet;
+    if (kcal === null && eiwit === null) { meld('Vul je kcal of je eiwit in'); return; }
+    S.voeding[U.datum] = { kcal, eiwit, m: Date.now(), zelf: 1 }; Object.assign(U, eetDicht); bewaar();
+  },
+  eetWeg: () => {
+    const d = U.datum, oud = S.voeding[d];
+    S.voeding[d] = { kcal: null, eiwit: null, m: Date.now() }; Object.assign(U, eetDicht); bewaar();
+    meld('Eten gewist', 'Zet terug', () => { S.voeding[d] = { ...oud, m: Date.now() }; bewaar(); teken(); });
+  },
+  // Een iPhone toont bij het lezen zelf nog een knop Plak. Weigert hij, dan komt er een vak om in te plakken.
+  plak: async () => {
+    let tekst;
+    try { tekst = await navigator.clipboard.readText(); } catch (e) { U.plakveld = true; teken(); return; }
+    verwerkPlak(tekst); teken();
+  },
+
   oef: (v) => naar('oefening', { ex: v, tab: 'training' }),
   stap: (v) => {
-    const [id, r] = v.split('|'), nu = waarde(id), st = id === 'kg' ? V.oef(S, U.scherm === 'zet' ? S.sets.find((s) => s.id === U.zet).e : U.ex).stap : id === 'weeg' ? 0.1 : 1;
+    const [id, r] = v.split('|'), nu = waarde(id);
+    if (id === 'kcal' || id === 'eiwit') { zetWaarde(id, grens((nu ?? 0) + +r * (id === 'kcal' ? 50 : 5), 0, R.MAX_ETEN[id])); return; }
+    const st = id === 'kg' ? V.oef(S, U.scherm === 'zet' ? S.sets.find((s) => s.id === U.zet).e : U.ex).stap : id === 'weeg' ? 0.1 : 1;
     const n = c2((nu ?? (id === 'weeg' ? 80 : 0)) + +r * st);
     zetWaarde(id, id === 'kg' ? grens(n, 0, 2000) : id === 'weeg' ? grens(n, 20, 400) : grens(Math.round(n), 1, 500));
   },
@@ -267,11 +303,13 @@ document.addEventListener('click', async (ev) => {
   const doe = A[el.dataset.a];
   if (!doe) return;
   const r = doe(el.dataset.v || '');
-  if (!['bestand', 'herstel', 'verbreek'].includes(el.dataset.a)) teken(); else await r;
+  if (!['bestand', 'herstel', 'verbreek', 'plak'].includes(el.dataset.a)) teken(); else await r;
 });
 document.addEventListener('input', (ev) => {
   const id = ev.target.dataset.i, t = ev.target.value;
   if (['kg', 'r', 'weeg', 'nlo', 'nhi'].includes(id)) { const n = getal(t); zetWaarde(id, n === null || n < 0 ? null : id === 'kg' || id === 'weeg' ? c2(grens(n, 0, 2000)) : grens(Math.round(n), 0, 500)); }
+  if (id === 'kcal' || id === 'eiwit') { const n = getal(t.replace(/\.(?=\d{3}(\D|$))/g, '')); zetWaarde(id, n === null || n < 0 ? null : grens(Math.round(n), 0, R.MAX_ETEN[id])); }
+  if (id === 'plaktekst' && t.trim()) { verwerkPlak(t); teken(); }
   if (id === 'nnaam') U.nieuw.n = t;
   if (id === 'zoekt') { U.zoekt = t; $('gevonden').innerHTML = V.zoekLijst(S, U); }
 });
@@ -299,7 +337,7 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.targ
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { clearTimeout(kopieT); kopie(); return; }
   const n = R.vandaag();
-  if (n !== dagNu) { if (U.datum === dagNu) U.datum = n; dagNu = n; U.kies = ''; if (!rust) teken(); }
+  if (n !== dagNu) { if (U.datum === dagNu) { U.datum = n; Object.assign(U, eetDicht); } dagNu = n; U.kies = ''; if (!rust) teken(); }
   if (rust) houWakker(true);
   tekenRust();
 });

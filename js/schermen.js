@@ -1,6 +1,6 @@
 // Alle schermen. Elke functie geeft HTML terug, zonder zelf iets te wijzigen.
 // S is wat je bewaart, U is waar je bent in de app.
-import { OEFENING, SPIER, SPLIT, TEKEN, VOORKANT, ACHTERKANT, BLOK, DELOAD_WEKEN, TEMPO } from './gegevens.js';
+import { OEFENING, SPIER, SPLIT, TEKEN, VOORKANT, ACHTERKANT, BLOK, DELOAD_WEKEN, TEMPO, VOEDING } from './gegevens.js';
 import * as R from './regels.js';
 
 export const h = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -85,12 +85,27 @@ export function vandaagS(S, U, P) {
     ${P.ios && !P.thuis && !isLeeg && !S.meta.thuisGezien ? `<div class="kaart"><h2>Zet de app op je beginscherm</h2><p>Safari kan je gegevens wissen als je de app 7 dagen niet opent. Vanaf je beginscherm gebeurt dat niet.</p><div class="g2">${knop('Zo doe je dat', 'open', 'basis', 'blauw')}${knop('Later', 'gezien', 'thuisGezien')}</div></div>` : ''}
     ${kg && !U.weeg ? `<div class="kaart"><div class="rij"><div><h2>${d === nu ? '' : DAG[R.weekdag(d)] + ': '}${nl(kg, 1)} kg</h2><span class="dim">Gemiddeld deze week ${nl(wg.kg, 1)} kg</span></div>${knop('Aanpassen', 'weeg')}</div></div>`
     : `<div class="kaart"><h2>${d === nu ? 'Wat weeg je vanochtend?' : 'Wat woog je ' + DAG[R.weekdag(d)].toLowerCase() + '?'}</h2><div style="display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:end">${stap('Gewicht in kg', 'weeg', U.weegKg ?? kg ?? (weken.length ? laatste(S) : null), 'placeholder="Tik je gewicht"')}${knop(kg ? 'Bewaar' : 'Klopt', 'weegOk', '', 'blauw')}</div></div>`}
+    ${etenKaart(S, U, d, nu)}
     <div class="week">${dagen.map((x, i) => { const s = splitVan(S, x);
     return `<button data-a="dag" data-v="${x}" aria-pressed="${x === kies}" class="${getraind.has(x) ? 'gedaan' : x === nu && s ? 'nu' : s ? '' : 'rust'} ${x === kies ? 'kies' : ''}"><b>${DAG[i].slice(0, 2)}</b>${s ? SPLIT[s] : 'Rust'}</button>`; }).join('')}</div>
     ${kies === nu ? '' : `<div class="rij" style="background:var(--tile);padding:8px 8px 8px 16px;margin-top:-8px"><strong style="font-weight:600">${kies < nu ? 'Je logt voor' : 'Je bekijkt'} ${lang(kies).toLowerCase()}</strong>${knop('Naar vandaag', 'vandaag', '', '', 'style="flex:none"')}</div>`}
     ${dagKaart(S, U, kies, nu, split)}
     ${cijfers([[`${new Set(dezeWeek.map((s) => s.d)).size} van ${S.week.filter(Boolean).length}`, 'trainingen'], [dezeWeek.length, 'sets deze week'], [wg ? nl(wg.kg, 1) : '0', 'kg gemiddeld']])}
     ${knop('Weekprogramma aanpassen', 'open', 'programma')}</div>`;
+}
+export const etenVan = (S, d) => { const x = S.voeding[d]; return x && (x.kcal !== null || x.eiwit !== null) ? x : null; };
+function etenKaart(S, U, d, nu) {
+  const x = etenVan(S, d), doel = { kcal: splitVan(S, d) ? VOEDING.train : VOEDING.rust, eiwit: VOEDING.eiwit }, g = R.gemiddeldEten(S.voeding, nu);
+  const plak = knop('Plak uit BEVEL', 'plak', '', x ? '' : 'blauw'), dag = d === nu ? 'vandaag' : DAG[R.weekdag(d)].toLowerCase();
+  if (U.plakveld) return `<div class="kaart"><h2>Plak hier je tekst uit BEVEL</h2><p class="dim">Je iPhone gaf de tekst niet vanzelf door. Houd het vak ingedrukt en kies Plak.</p><textarea class="veld" data-i="plaktekst" rows="3" aria-label="Tekst uit BEVEL" style="padding:12px"></textarea>${knop('Laat maar', 'eetDicht')}</div>`;
+  if (U.eet) return `<div class="kaart"><h2>Wat at je ${dag}?</h2><div class="g2 eten">${stap('Kcal', 'kcal', U.eet.kcal, 'inputmode="numeric" placeholder="kcal"')}${stap('Eiwit in gram', 'eiwit', U.eet.eiwit, 'inputmode="numeric" placeholder="gram"')}</div>
+    <div class="${x ? 'g3' : 'g2'}">${knop('Bewaar', 'eetOk', '', 'blauw')}${x ? knop('Wis', 'eetWeg') : ''}${knop('Laat maar', 'eetDicht')}</div></div>`;
+  const balk = (naam, n, tot, e) => `<div><div class="rij"><strong>${naam}</strong><span class="keer">${n === null ? 'niet ingevuld' : `<strong>${nl(n)}</strong> van ${nl(tot)}${e}`}</span></div><div class="balk" aria-hidden="true"><i style="width:${Math.min(100, ((n || 0) / tot) * 100)}%"></i></div></div>`;
+  const over = x && x.kcal !== null ? doel.kcal - x.kcal : null;
+  return `<div class="kaart">${x ? `<h2>${over === null ? 'Je eten' : over > 0 ? 'Nog ' + nl(over) + ' kcal' + (d === nu ? ' te gaan' : ' onder je doel') : over < 0 ? nl(-over) + ' kcal boven je doel' : 'Precies op je doel'}</h2>${balk('Kcal', x.kcal, doel.kcal, '')}${balk('Eiwit', x.eiwit, doel.eiwit, ' g')}`
+    : `<h2>Wat at je ${dag}?</h2><p>Doel: ${nl(doel.kcal)} kcal en ${doel.eiwit} g eiwit.</p>`}
+    <div class="g2">${plak}${knop(x ? 'Aanpassen' : 'Zelf invullen', 'eet')}</div>
+    ${g.kcal.n || g.eiwit.n ? `<p class="dim klein">Laatste 7 dagen gemiddeld: ${[g.kcal.n ? nl(g.kcal.gem) + ' kcal' : '', g.eiwit.n ? g.eiwit.gem + ' g eiwit' : ''].filter(Boolean).join(' en ')}. ${Math.max(g.kcal.n, g.eiwit.n)} van 7 dagen gelogd, vandaag telt nog niet mee.</p>` : ''}</div>`;
 }
 const laatste = (S) => { const l = Object.keys(S.gewicht).filter((d) => S.gewicht[d].kg).sort(); return S.gewicht[l[l.length - 1]].kg; };
 function dagKaart(S, U, kies, nu) {

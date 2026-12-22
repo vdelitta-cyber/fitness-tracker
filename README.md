@@ -7,6 +7,7 @@ Online: https://vdelitta-cyber.github.io/fitness-tracker/
 ## Wat zit erin (ronde 1)
 
 - **Vandaag:** je blokweek met RIR doel, je gewicht, je week en de training van de dag. Een gemiste dag log je alsnog door erop te tikken.
+- **Eten:** kcal en eiwit per dag naast je doel, op Vandaag. Plakken uit BEVEL via een Opdracht op je iPhone, of zelf invullen.
 - **Training:** je programma staat klaar. Per set log je gewicht, reps en RIR. RPE is 10 min RIR.
 - **Beelden:** elke oefening uit de lijst heeft een 3D beeld. Felblauw is de hoofdspier, lichtblauw is een hulpspier. Eigen oefeningen houden een lijntekening.
 - **Doelen:** haal je op alle sets het hoogste aantal reps met minstens 1 over, dan gaat het gewicht de volgende keer een stap omhoog. Kom je onder de ondergrens, dan gaat het een stap omlaag. Anders is het doel 1 rep erbij.
@@ -21,6 +22,17 @@ Online: https://vdelitta-cyber.github.io/fitness-tracker/
 - Sets en metingen uit de vorige versie worden bij de eerste start overgenomen. De oude gegevens (`ft_sets`, `ft_bodyweight`) blijven onaangeroerd staan.
 - Op een iPhone krijgt de app op je beginscherm een eigen, lege opslag. Bewaar daarom eerst in Safari een bestand via de V en zet dat terug in de app op je beginscherm.
 - Deze repository is openbaar. Zet er geen back-ups, gewichten of sleutels in.
+
+## Eten uit BEVEL
+
+BEVEL schrijft je eten naar Apple Gezondheid. Een webapp kan daar niet bij, een Opdracht op je iPhone wel. Die kopieert een regel per meting en de knop "Plak uit BEVEL" leest ze in:
+
+```
+energie 2026-12-22 512,5 kcal
+eiwit 2026-12-22 41,2 g
+```
+
+Regels van dezelfde dag worden opgeteld. De app neemt de laatste 7 dagen over, dus laat de Opdracht 8 dagen ophalen. Nog een keer plakken vervangt een dag, en een dag die je zelf invulde blijft staan. De doelen staan in `VOEDING` in `js/gegevens.js`.
 
 ## Google Sheet
 

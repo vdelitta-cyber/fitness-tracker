@@ -165,3 +165,67 @@ export function tempo(weken) {
   const x = l.map((w) => dagenTussen(l[0].ma, w.ma) / 7), y = l.map((w) => w.kg), mx = gem(x), my = gem(y);
   return Math.round((som(x.map((v, i) => (v - mx) * (y[i] - my))) / som(x.map((v) => (v - mx) ** 2))) * 100) / 100;
 }
+
+// ---------- voeding ----------
+export const MAX_ETEN = { kcal: 15000, eiwit: 1000 };
+const MNDEN = { jan: 1, feb: 2, mrt: 3, mar: 3, maa: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dec: 12 };
+const isoDatum = (j, m, d) => { const x = [j, String(m).padStart(2, '0'), String(d).padStart(2, '0')].join('-'); return isDatum(x) ? x : null; };
+// Haalt de datum uit een regel. Geeft de datum en wat er van de regel overblijft.
+function pakDatum(regel) {
+  let m = /\b(\d{4})-(\d{1,2})-(\d{1,2})(T\S*)?/.exec(regel), d = m && isoDatum(m[1], m[2], m[3]);
+  if (!m) { m = /\b(\d{1,2})[-/](\d{1,2})[-/](\d{4})\b/.exec(regel); d = m && isoDatum(m[3], m[2], m[1]); }
+  if (!m) { m = /\b(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})\b/i.exec(regel); d = m && isoDatum(m[3], MNDEN[m[2].toLowerCase()] || 0, m[1]); }
+  return d ? { d, rest: (regel.slice(0, m.index) + ' ' + regel.slice(m.index + m[0].length)).replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g, ' ') } : null;
+}
+// Een iPhone schrijft 512,5 of 512.5, afhankelijk van de regio. Wat in de hele tekst als komma wordt gebruikt, bepaalt hoe 2.845 gelezen wordt.
+function kommaTeken(getallen) {
+  for (const g of getallen) {
+    const t = g.replace(/\d/g, '');
+    if (new Set(t).size === 2) return t[t.length - 1];
+    if (t.length === 1 && !/^[1-9]\d{0,2}[.,]\d{3}$/.test(g)) return t;
+  }
+  return ',';
+}
+const leesGetal = (g, komma) => Number(g.split(komma === ',' ? '.' : ',').join('').replace(',', '.'));
+
+// Leest de tekst die de Opdracht op je iPhone kopieert, een regel per meting: "energie 2026-12-22 512,5 kcal".
+// Regels van dezelfde dag worden opgeteld. Alleen de laatste 7 dagen tellen mee, want de oudste dag in de Opdracht kan half zijn.
+export function leesVoeding(tekst, nu) {
+  const vanaf = plusDagen(nu, -6), regels = [], dagen = {};
+  for (const regel of String(tekst).slice(0, 200000).split(/\r?\n/)) {
+    const eiwit = /eiwit|protein/i.test(regel), energie = /energie|energy|calorie|kcal|kj/i.test(regel), p = pakDatum(regel);
+    if (!p || eiwit === energie) continue;
+    const g = /\d[\d.,]*/.exec(p.rest);
+    if (g) regels.push({ d: p.d, veld: eiwit ? 'eiwit' : 'kcal', g: g[0].replace(/[.,]+$/, ''), kj: /\bkj\b|\dkj\b/i.test(regel) });
+  }
+  const komma = kommaTeken(regels.map((r) => r.g));
+  for (const r of regels) {
+    const n = leesGetal(r.g, komma) / (r.kj ? 4.184 : 1);
+    if (r.d < vanaf || r.d > nu || !Number.isFinite(n)) continue;
+    const u = (dagen[r.d] = dagen[r.d] || { kcal: null, eiwit: null });
+    u[r.veld] = (u[r.veld] || 0) + n;
+  }
+  for (const [d, u] of Object.entries(dagen)) {
+    for (const k of ['kcal', 'eiwit']) if (u[k] !== null) u[k] = Math.round(u[k]);
+    if (u.kcal > MAX_ETEN.kcal || u.eiwit > MAX_ETEN.eiwit) delete dagen[d];
+  }
+  return { dagen, regels: regels.length };
+}
+// Zet geplakte dagen in je logs. Een dag die je zelf hebt ingevuld blijft staan.
+export function plakVoeding(voeding, dagen, m) {
+  const uit = { ...voeding };
+  let bij = 0, zelf = 0;
+  for (const [d, x] of Object.entries(dagen)) {
+    const had = voeding[d], leeg = !had || (had.kcal === null && had.eiwit === null);
+    if (!leeg && had.zelf) { zelf += 1; continue; }
+    uit[d] = { kcal: x.kcal ?? (leeg ? null : had.kcal), eiwit: x.eiwit ?? (leeg ? null : had.eiwit), m };
+    bij += 1;
+  }
+  return { voeding: uit, bij, zelf };
+}
+// Gemiddelde over de 7 dagen voor vandaag. Vandaag telt niet mee, want die dag is nog niet klaar.
+export function gemiddeldEten(voeding, nu) {
+  const l = [1, 2, 3, 4, 5, 6, 7].map((i) => voeding[plusDagen(nu, -i)]).filter(Boolean);
+  const g = (k) => { const x = l.map((v) => v[k]).filter((v) => v !== null); return { gem: x.length ? Math.round(gem(x)) : null, n: x.length }; };
+  return { kcal: g('kcal'), eiwit: g('eiwit') };
+}

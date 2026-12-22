@@ -1,5 +1,5 @@
 // Zorgt dat de app zonder internet werkt. Verhoog VERSIE bij elke wijziging aan een bestand hieronder.
-const VERSIE = 'v2.1.0';
+const VERSIE = 'v2.2.0';
 const BESTANDEN = ['./', 'index.html', 'manifest.json', 'css/app.css', 'fonts/archivo.woff2', 'js/app.js', 'js/schermen.js', 'js/regels.js', 'js/gegevens.js', 'js/opslag.js', 'js/sheet.js', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const NAAM = 'tracker-' + VERSIE;
 // De 3D beelden staan apart, zodat een nieuwe versie van de app ze niet opnieuw hoeft op te halen. Verander je een beeld, maak hier dan beelden-2 van.

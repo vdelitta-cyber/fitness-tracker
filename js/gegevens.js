@@ -187,6 +187,8 @@ export const BLOK = [
 export const EXTRA_WEKEN = [4, 5, 9, 10, 11];
 export const DELOAD_WEKEN = [6, 12];
 export const TEMPO = [0.1, 0.2]; // kg per week tijdens de bulk
+// Dagdoelen: kcal op een trainingsdag en op een rustdag, en gram eiwit.
+export const VOEDING = { train: 2980, rust: 2700, eiwit: 165 };
 
 // Tekeningen van de apparaten: lijn met dikte, nog twee lijnen en een vulling, in een vlak van 165 bij 128.
 export const TEKEN = [
