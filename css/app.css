@@ -20,6 +20,7 @@ main::-webkit-scrollbar { display: none; }
 button, input, select { font: 700 15px Archivo, Arial, sans-serif; border-radius: 0; color: inherit; margin: 0; }
 button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:active { opacity: .75; }
+html:not([data-toets]) button:focus-visible { outline: none; }
 :focus-visible { outline: 3px solid var(--bluetext); outline-offset: 2px; }
 h1, h2, p { margin: 0; }
 h1 { font-weight: 900; font-stretch: 125%; font-size: 25px; line-height: 1.08; letter-spacing: -.8px; text-wrap: balance; overflow-wrap: anywhere; }

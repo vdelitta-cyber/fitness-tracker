@@ -5,7 +5,7 @@ import * as O from './opslag.js';
 import * as G from './sheet.js';
 import * as V from './schermen.js';
 
-const VERSIE = '2.0.0';
+const VERSIE = '2.0.2';
 const $ = (id) => document.getElementById(id);
 const TABS = [['vandaag', 'Vandaag'], ['training', 'Training'], ['lichaam', 'Lichaam'], ['progressie', 'Progressie']];
 const thuis = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -286,6 +286,9 @@ document.addEventListener('change', async (ev) => {
     } catch (e) { el.value = ''; meld(e.message); }
   }
 });
+// De rand om een gekozen knop is er voor het toetsenbord, niet voor een tik of muisklik.
+document.addEventListener('pointerdown', () => { delete document.documentElement.dataset.toets; }, true);
+document.addEventListener('keydown', () => { document.documentElement.dataset.toets = '1'; }, true);
 document.addEventListener('focusin', (ev) => { if (ev.target.matches('.stap input')) setTimeout(() => ev.target.select && ev.target.select(), 0); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.matches('input')) ev.target.blur(); });
 document.addEventListener('visibilitychange', () => {

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as V from '../js/schermen.js';
 import { leeg } from '../js/opslag.js';
+import * as R from '../js/regels.js';
 
 test('instellingen veranderen de spier van een oefening niet', () => {
   const S = leeg();
@@ -22,4 +23,15 @@ test('tekst van jou komt nooit als code in het scherm', () => {
   let html = alles();
   for (const p of ['Records', 'Historie']) { U.seg.progressie = p; html += V.progressieS(S, U, {}); }
   assert.ok(html.includes('&#60;img')); assert.ok(!html.includes('<img')); assert.ok(!/undefined|NaN|\[object/.test(html));
+});
+
+test('bij elke andere dag dan vandaag staat de knop Naar vandaag in beeld', () => {
+  const nu = R.vandaag(), ma = R.maandag(nu), S = leeg();
+  for (let i = 0; i < 7; i++) {
+    const d = R.plusDagen(ma, i), U = { tab: 'vandaag', scherm: '', datum: d <= nu ? d : nu, kies: d, seg: {} };
+    const html = V.vandaagS(S, U, {}), n = html.split('data-a="vandaag"').length - 1;
+    assert.equal(n, d === nu ? 0 : 1, d);
+    if (d !== nu) assert.ok(html.includes((d < nu ? 'Je logt voor ' : 'Je bekijkt ') + V.lang(d).toLowerCase()), d);
+    assert.ok(html.indexOf('data-a="vandaag"') < 0 || html.indexOf('data-a="vandaag"') > html.indexOf('class="week"'), 'onder de dagen, zodat die niet verspringen');
+  }
 });

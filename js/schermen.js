@@ -77,14 +77,15 @@ export function vandaagS(S, U, P) {
     <h1 class="groot">BULK</h1>
     <div class="streep" aria-hidden="true">${BLOK.map((_, i) => `<i class="${week.n > i ? 'a' : DELOAD_WEKEN.includes(i + 1) ? 'd' : ''}"></i>`).join('')}</div>
     <div class="rij" style="margin-top:8px;font-weight:700"><span>${week.in ? 'Week ' + week.n + ' van 12' : week.n < 1 ? 'Begint ' + kort(R.maandag(S.blok.start)) : 'Blok klaar'}</span><span>Doel RIR ${R.rirTekst(week)}</span></div><p>${week.opdracht}</p></header>
-  ${anders(U)}<div class="vak" style="gap:16px">
+  <div class="vak" style="gap:16px">
     ${oud ? `<div class="kaart"><h2>Je oude logs staan erin</h2><p>${setsT(S.meta.oud.sets)} en ${S.meta.oud.gewicht} ${S.meta.oud.gewicht === 1 ? 'meting' : 'metingen'} van je lichaamsgewicht zijn overgenomen.</p>${knop('Mooi', 'gezien', 'oudGezien')}</div>` : ''}
     ${isLeeg ? `<div class="kaart"><h2>Heb je al logs?</h2><p>Zet dan eerst je back-up terug. Anders begin je gewoon met vandaag.</p>${knop('Naar back-up', 'open', 'basis')}</div>` : ''}
     ${P.ios && !P.thuis && !isLeeg && !S.meta.thuisGezien ? `<div class="kaart"><h2>Zet de app op je beginscherm</h2><p>Safari kan je gegevens wissen als je de app 7 dagen niet opent. Vanaf je beginscherm gebeurt dat niet.</p><div class="g2">${knop('Zo doe je dat', 'open', 'basis', 'blauw')}${knop('Later', 'gezien', 'thuisGezien')}</div></div>` : ''}
-    ${kg && !U.weeg ? `<div class="kaart"><div class="rij"><div><h2>${nl(kg, 1)} kg</h2><span class="dim">Gemiddeld deze week ${nl(wg.kg, 1)} kg</span></div>${knop('Aanpassen', 'weeg')}</div></div>`
-    : `<div class="kaart"><h2>Wat weeg je ${d === nu ? 'vanochtend' : 'die dag'}?</h2><div style="display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:end">${stap('Gewicht in kg', 'weeg', U.weegKg ?? kg ?? (weken.length ? laatste(S) : null), 'placeholder="Tik je gewicht"')}${knop(kg ? 'Bewaar' : 'Klopt', 'weegOk', '', 'blauw')}</div></div>`}
+    ${kg && !U.weeg ? `<div class="kaart"><div class="rij"><div><h2>${d === nu ? '' : DAG[R.weekdag(d)] + ': '}${nl(kg, 1)} kg</h2><span class="dim">Gemiddeld deze week ${nl(wg.kg, 1)} kg</span></div>${knop('Aanpassen', 'weeg')}</div></div>`
+    : `<div class="kaart"><h2>${d === nu ? 'Wat weeg je vanochtend?' : 'Wat woog je ' + DAG[R.weekdag(d)].toLowerCase() + '?'}</h2><div style="display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:end">${stap('Gewicht in kg', 'weeg', U.weegKg ?? kg ?? (weken.length ? laatste(S) : null), 'placeholder="Tik je gewicht"')}${knop(kg ? 'Bewaar' : 'Klopt', 'weegOk', '', 'blauw')}</div></div>`}
     <div class="week">${dagen.map((x, i) => { const s = splitVan(S, x);
     return `<button data-a="dag" data-v="${x}" aria-pressed="${x === kies}" class="${getraind.has(x) ? 'gedaan' : x === nu && s ? 'nu' : s ? '' : 'rust'} ${x === kies ? 'kies' : ''}"><b>${DAG[i].slice(0, 2)}</b>${s ? SPLIT[s] : 'Rust'}</button>`; }).join('')}</div>
+    ${kies === nu ? '' : `<div class="rij" style="background:var(--tile);padding:8px 8px 8px 16px;margin-top:-8px"><strong style="font-weight:600">${kies < nu ? 'Je logt voor' : 'Je bekijkt'} ${lang(kies).toLowerCase()}</strong>${knop('Naar vandaag', 'vandaag', '', '', 'style="flex:none"')}</div>`}
     ${dagKaart(S, U, kies, nu, split)}
     ${cijfers([[`${new Set(dezeWeek.map((s) => s.d)).size} van ${S.week.filter(Boolean).length}`, 'trainingen'], [dezeWeek.length, 'sets deze week'], [wg ? nl(wg.kg, 1) : '0', 'kg gemiddeld']])}
     ${knop('Weekprogramma aanpassen', 'open', 'programma')}</div>`;
